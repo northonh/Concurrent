@@ -16,8 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import br.edu.ifsp.scl.prdm.sc090578.concurrent.ui.theme.ConcurrentTheme
+import java.lang.Thread.sleep
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,13 +38,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun SlowScreen(modifier: Modifier = Modifier) {
     var status by remember { mutableStateOf("Ready") }
+    val view = LocalView.current   // a View Android (AndroidComposeView) que hospeda esta tela
+
     Column(modifier = modifier) {
         Text(status)
         Button(
             onClick = {
                 status = "Downloading..."
-                Thread.sleep(6_000)
-                status = "Finished"
+                Thread {
+                    sleep(6_000)
+                    view.requestLayout()          // toca numa View fora da UI thread exceção
+                    status = "Finished"           // (sozinho, isto NÃO causaria erro)
+                }.start()
             }
         ) {
             Text("Download")
